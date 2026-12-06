@@ -1,13 +1,13 @@
 name: Espejo FENABA
 
 # Horarios en UTC (Argentina = UTC-3). Nacional de Infantiles y Menores 9-12/12/2026, sesiones 9:15 y 15:15.
-# - 6 al 8/12: una pasada cada 3 h (9, 12, 15, 18 hs) para tener los inscriptos al día.
+# - 6 al 8/12: una pasada por hora de 9 a 20 hs para tener los inscriptos al día.
 # - 9 al 12/12: mañana en bucle 08:45 → 13:15; pasada suelta 14:00; tarde en bucle 14:45 → 20:20;
 #   pasadas sueltas 21, 22 y 23 hs (correcciones). Los de 09:15 y 15:15 son respaldo por si GitHub demora o saltea el
 #   primero (si el bucle ya está corriendo, quedan en cola y al arrancar ven que ya pasó la hora y hacen una sola pasada).
 on:
   schedule:
-    - cron: "0 12-21/3 6-8 12 *"
+    - cron: "0 12-23 6-8 12 *"
     - cron: "45 11 9-12 12 *"
     - cron: "15 12 9-12 12 *"
     - cron: "0 17 9-12 12 *"
