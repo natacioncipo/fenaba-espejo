@@ -1,0 +1,49 @@
+name: Espejo FENABA
+
+# Horarios en UTC (Argentina = UTC-3). Nacional de Infantiles y Menores 9-12/12/2026, sesiones 9:15 y 15:15.
+# - 6 al 8/12: una pasada cada 3 h (9, 12, 15, 18 hs) para tener los inscriptos al día.
+# - 9 al 12/12: mañana en bucle 08:45 → 13:15; pasada suelta 14:00; tarde en bucle 14:45 → 20:20;
+#   pasadas sueltas 21, 22 y 23 hs (correcciones). Los de 09:15 y 15:15 son respaldo por si GitHub demora o saltea el
+#   primero (si el bucle ya está corriendo, quedan en cola y al arrancar ven que ya pasó la hora y hacen una sola pasada).
+on:
+  schedule:
+    - cron: "0 12-21/3 6-8 12 *"
+    - cron: "45 11 9-12 12 *"
+    - cron: "15 12 9-12 12 *"
+    - cron: "0 17 9-12 12 *"
+    - cron: "45 17 9-12 12 *"
+    - cron: "15 18 9-12 12 *"
+    - cron: "0 0,1,2 10-13 12 *"
+  workflow_dispatch:
+    inputs:
+      hasta:
+        description: "Repetir hasta esta hora de Argentina (HH:MM). Vacío = una sola pasada."
+        required: false
+        default: ""
+
+concurrency:
+  group: espejo
+  cancel-in-progress: false
+
+jobs:
+  espejo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install gspread==6.1.4 requests==2.32.3
+      - name: Copiar FENABA a la planilla
+        env:
+          GOOGLE_SA_JSON: ${{ secrets.GOOGLE_SA_JSON }}
+          EVENTO: ${{ github.event.schedule }}
+          HASTA_MANUAL: ${{ github.event.inputs.hasta }}
+        run: |
+          HASTA="$HASTA_MANUAL"
+          case "$EVENTO" in
+            "45 11 9-12 12 *"|"15 12 9-12 12 *") HASTA="13:15" ;;
+            "45 17 9-12 12 *"|"15 18 9-12 12 *") HASTA="20:20" ;;
+          esac
+          if [ -n "$HASTA" ]; then python espejo.py --hasta "$HASTA"; else python espejo.py; fi
