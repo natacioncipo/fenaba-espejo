@@ -5,6 +5,8 @@ name: Espejo FENABA
 # - 9 al 12/12: mañana en bucle 08:45 → 13:15; pasada suelta 14:00; tarde en bucle 14:45 → 20:20;
 #   pasadas sueltas 21, 22 y 23 hs (correcciones). Los de 09:15 y 15:15 son respaldo por si GitHub demora o saltea el
 #   primero (si el bucle ya está corriendo, quedan en cola y al arrancar ven que ya pasó la hora y hacen una sola pasada).
+# - (07/12/2026) EXTENSIÓN por si la jornada se estira: 12:30 y 19:30 quedan en cola detrás del bucle y, cuando éste
+#   termina (13:15 / 20:20), siguen hasta 14:45 / 23:00 SOLO mientras FENABA publique algo (cortan tras 20 min sin cambios).
 on:
   schedule:
     - cron: "0 12-23 6-8 12 *"
@@ -13,6 +15,8 @@ on:
     - cron: "0 17 9-12 12 *"
     - cron: "45 17 9-12 12 *"
     - cron: "15 18 9-12 12 *"
+    - cron: "30 15 9-12 12 *"
+    - cron: "30 22 9-12 12 *"
     - cron: "0 0,1,2 10-13 12 *"
   workflow_dispatch:
     inputs:
@@ -42,8 +46,11 @@ jobs:
           HASTA_MANUAL: ${{ github.event.inputs.hasta }}
         run: |
           HASTA="$HASTA_MANUAL"
+          EXTRA=""
           case "$EVENTO" in
+            "30 15 9-12 12 *") HASTA="14:45"; EXTRA="--si-activo 20" ;;
+            "30 22 9-12 12 *") HASTA="23:00"; EXTRA="--si-activo 20" ;;
             "45 11 9-12 12 *"|"15 12 9-12 12 *") HASTA="13:15" ;;
             "45 17 9-12 12 *"|"15 18 9-12 12 *") HASTA="20:20" ;;
           esac
-          if [ -n "$HASTA" ]; then python espejo.py --hasta "$HASTA"; else python espejo.py; fi
+          if [ -n "$HASTA" ]; then python espejo.py --hasta "$HASTA" $EXTRA; else python espejo.py; fi

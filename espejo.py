@@ -155,9 +155,13 @@ def main():
     ap.add_argument("--hasta", help="HH:MM (Argentina): repetir hasta esa hora")
     ap.add_argument("--cada", type=int, default=45, help="segundos entre pasadas (default 45)")
     ap.add_argument("--todo-cada", type=int, default=600, help="cada cuántos segundos baja todo aunque no cambie lastevt")
+    # (07/12/2026, usuario) tandas de EXTENSIÓN por si la jornada se estira: cortan solas tras N minutos sin novedades
+    ap.add_argument("--si-activo", type=int, default=0, help="minutos sin cambios en FENABA para cortar antes de --hasta (0 = no)")
     a = ap.parse_args()
     esp = Espejo()
-    pasada(esp, True)
+    ultimo_cambio = time.time()
+    if pasada(esp, True):
+        ultimo_cambio = time.time()
     if not a.hasta:
         return
     hh, mm = map(int, a.hasta.split(":"))
@@ -167,7 +171,8 @@ def main():
         time.sleep(a.cada)
         todo = time.time() - ultimo_todo >= a.todo_cada
         try:
-            pasada(esp, todo)
+            if pasada(esp, todo):
+                ultimo_cambio = time.time()
         except Exception as e:  # un error de red o de Google no corta la sesión
             log("error en la pasada:", type(e).__name__, str(e)[:200])
             try:
@@ -176,6 +181,9 @@ def main():
                 pass
         if todo:
             ultimo_todo = time.time()
+        if a.si_activo and time.time() - ultimo_cambio >= a.si_activo * 60:
+            log(f"sin novedades en {a.si_activo} min: la jornada terminó")
+            break
     log("fin de la sesión")
 
 
